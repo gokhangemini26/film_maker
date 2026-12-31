@@ -53,6 +53,7 @@ def test_default_profiles_are_still_eevee_and_cinematic_ones_are_cycles():
         assert p["adaptive_sampling"] is True and p["output"] == "png"
     f = _prof("cinematic_final")
     assert f["requires_authorization"] is True and f["chunk_frames"] <= 48 and f["color_depth"] == 16
+    assert f["motion_blur"] is True and f["motion_blur_shutter"] == 0.5 and _prof("cinematic_preview")["motion_blur"] is False
     assert _prof("final")["requires_authorization"] is True and "denoiser" not in _prof("final")
 
 
@@ -60,6 +61,9 @@ def test_profile_validation_refuses_bad_values():
     for bad, msg in (({"engine": "OCTANE"}, "engine"), ({"engine": "CYCLES", "denoiser": "magic"}, "denoiser"),
                      ({"engine": "CYCLES", "device": "tpu"}, "device"), ({"engine": "CYCLES", "samples": 0}, "samples"),
                      ({"engine": "CYCLES", "color_depth": 12}, "color_depth"),
+                     ({"engine": "CYCLES", "motion_blur_shutter": 0}, "motion_blur_shutter"),
+                     ({"engine": "CYCLES", "motion_blur_shutter": 3}, "motion_blur_shutter"),
+                     ({"engine": "BLENDER_EEVEE", "motion_blur_shutter": 0.5}, "only apply to engine: CYCLES"),
                      ({"engine": "BLENDER_EEVEE", "denoiser": "oidn"}, "only apply to engine: CYCLES")):
         with pytest.raises(FMError, match=msg):
             RP.validate_profile(bad, "x")
@@ -71,6 +75,8 @@ def test_cycles_settings_and_subprocess_env(monkeypatch, tmp_path):
     assert RP.subprocess_env(None, tmp_path) is None
     cs = RP.cycles_settings({"engine": "CYCLES", "samples": 8, "denoiser": "OIDN"}, samples=4)
     assert cs["samples"] == 4 and cs["denoiser"] == "oidn" and cs["adaptive_sampling"] is True and cs["device"] == "auto"
+    assert cs["motion_blur"] is False and cs["motion_blur_shutter"] == 0.5
+    assert RP.cycles_settings(_prof("cinematic_final"))["motion_blur"] is True
     env = RP.subprocess_env(_prof("cinematic_preview"), tmp_path)
     assert json.loads(env[RP.ENV])["engine"] == "CYCLES" and env[RP.LIBRARY_ENV] == str(tmp_path / "library")
     # an EEVEE run never inherits a stray variable
@@ -462,6 +468,8 @@ def test_configure_cycles_cpu_denoiser_and_log(monkeypatch):
     assert sc.render.image_settings.color_depth == "16"
     RE.configure(sc, {"engine": "CYCLES", "denoiser": "none"}, log=lambda *_: None)
     assert sc.cycles.use_denoising is False
+    rep = RE.configure(sc, {"engine": "CYCLES", "denoiser": "none", "motion_blur": True, "motion_blur_shutter": 0.25}, log=lambda *_: None)
+    assert sc.render.use_motion_blur is True and abs(sc.render.motion_blur_shutter - 0.25) < 1e-6 and rep["motion_blur"] is True
 
 
 @bpy_only

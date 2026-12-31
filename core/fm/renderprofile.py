@@ -24,7 +24,7 @@ DENOISERS = ("none", "oidn", "optix", "auto")
 DEVICES = ("auto", "cpu", "optix", "cuda", "hip", "metal", "oneapi")
 CYCLES_DEFAULTS = {"samples": 64, "adaptive_sampling": True, "adaptive_threshold": 0.01, "adaptive_min_samples": 0,
                    "denoiser": "oidn", "device": "auto", "max_bounces": None, "clamp_indirect": None, "color_depth": None,
-                   "motion_blur": False}
+                   "motion_blur": False, "motion_blur_shutter": 0.5}
 CYCLES_KEYS = tuple(CYCLES_DEFAULTS)
 
 
@@ -57,11 +57,15 @@ def validate_profile(prof: dict, name: str = "?") -> None:
             raise FMError(f"render profile '{name}': {k} must be a non-negative integer")
     if "samples" in prof and prof["samples"] is not None and prof["samples"] < 1:
         raise FMError(f"render profile '{name}': samples must be >= 1")
+    if "motion_blur_shutter" in prof and not (isinstance(prof["motion_blur_shutter"], (int, float))
+                                              and not isinstance(prof["motion_blur_shutter"], bool)
+                                              and 0 < prof["motion_blur_shutter"] <= 2):
+        raise FMError(f"render profile '{name}': motion_blur_shutter must be in (0, 2] (frames the shutter stays open; 0.5 = 180 degrees)")
     if "adaptive_threshold" in prof and not (isinstance(prof["adaptive_threshold"], (int, float)) and 0 < prof["adaptive_threshold"] <= 1):
         raise FMError(f"render profile '{name}': adaptive_threshold must be in (0, 1]")
     if str(eng or "").upper() != "CYCLES":
         used = [k for k in ("denoiser", "device", "adaptive_sampling", "adaptive_threshold", "adaptive_min_samples", "max_bounces",
-                            "clamp_indirect", "color_depth") if k in prof]
+                            "clamp_indirect", "color_depth", "motion_blur_shutter") if k in prof]
         if used:
             raise FMError(f"render profile '{name}': {', '.join(used)} only apply to engine: CYCLES (this profile's engine is {eng})")
 
@@ -81,6 +85,7 @@ def cycles_settings(prof: dict, samples: int | None = None) -> dict | None:
     out["device"] = str(out["device"]).lower()
     out["adaptive_sampling"] = bool(out["adaptive_sampling"])
     out["motion_blur"] = bool(out["motion_blur"])
+    out["motion_blur_shutter"] = float(out["motion_blur_shutter"])
     if samples:
         out["samples"] = int(samples)
     return out

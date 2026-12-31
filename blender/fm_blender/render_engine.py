@@ -148,6 +148,9 @@ def configure(scene, profile: dict, log=print) -> dict:
     if profile.get("clamp_indirect") is not None:
         cy.sample_clamp_indirect = float(profile["clamp_indirect"])
     scene.render.use_motion_blur = bool(profile.get("motion_blur", False))
+    if scene.render.use_motion_blur:
+        # shutter in frames: 0.5 = the 180-degree shutter of a film camera (natural blur on fast motion, rain, wheels)
+        scene.render.motion_blur_shutter = float(profile.get("motion_blur_shutter", 0.5))
     depth = profile.get("color_depth")
     if depth:
         scene.render.image_settings.file_format = "PNG"
@@ -163,6 +166,8 @@ def configure(scene, profile: dict, log=print) -> dict:
         scene.cycles.use_denoising = False
     log(f"FM_DENOISER requested={requested} used={used} reason={why}")
     report = {"engine": "CYCLES", "device": dev, "device_reason": dev_reason, "samples": cy.samples,
+              "motion_blur": scene.render.use_motion_blur,
+              "motion_blur_shutter": scene.render.motion_blur_shutter if scene.render.use_motion_blur else None,
               "adaptive": cy.use_adaptive_sampling, "denoiser_requested": requested, "denoiser_used": used,
               "denoiser_reason": why, "gpu_backends_seen": sorted(gpu)}
     log("FM_RENDER_ENGINE " + " ".join(f"{k}={v}" for k, v in report.items()))
