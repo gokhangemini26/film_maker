@@ -51,7 +51,10 @@ profiles:
     adaptive_min_samples: 32
     denoiser: auto
     device: auto
-    motion_blur: false
+    # Camera-like motion blur: shutter open for half a frame (the 180-degree rule of film cameras). Fast motion (a braking car,
+    # rain, a running dog) reads as real movement instead of sharp stepping. Off in cinematic_preview to keep previews fast.
+    motion_blur: true
+    motion_blur_shutter: 0.5
     # 16-bit PNG: grading headroom for the compositor grade / a Resolve hand-off (fm blender final writes PNG, never EXR).
     output: png
     color_depth: 16

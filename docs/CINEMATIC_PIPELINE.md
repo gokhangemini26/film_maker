@@ -94,6 +94,7 @@ to (`tests/test_cinematic.py::test_last_signal_validates_and_resolves_exactly_as
 | `denoiser` | `oidn` \| `optix` \| `auto` \| `none` | see below |
 | `device` | `auto` \| `cpu` \| `optix` \| `cuda` \| `hip` \| `metal` \| `oneapi` | `auto` takes the best GPU backend with a device, else CPU |
 | `max_bounces`, `clamp_indirect` | int, float | optional light-path limits (noise vs energy) |
+| `motion_blur`, `motion_blur_shutter` | bool, (0..2] frames | camera motion blur; `cinematic_final` uses it with 0.5 (the 180-degree shutter of a film camera), `cinematic_preview` leaves it off for speed. A project can turn it off with `cinematic_final: {motion_blur: false}` |
 | `color_depth` | 8 \| 16 | PNG bit depth; `cinematic_final` writes 16-bit for grading headroom |
 | `chunk_frames`, `requires_authorization`, `resolution_scale`, `output` | as for `final` | `output` must stay `png` (`fm post assemble` reads PNG); EXR output is **not** implemented |
 
